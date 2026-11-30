@@ -51,7 +51,7 @@ func FetchMovie (ctx context.Context, baseURL string, id int) (Movie, error) {
 }
 
 func FetchMoviesRange (ctx context.Context, baseURL string, from int, to int) LoadMoviesResponse {
-	var response LoadMoviesResponse
+	var response LoadMoviesResponse = LoadMoviesResponse{Movies: []Movie{}}
 	for j := from; j <= to; j++ {
 
 		movie, err := FetchMovie(ctx, baseURL, j)

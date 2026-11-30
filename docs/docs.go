@@ -69,7 +69,10 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/client.LoadMoviesResponse"
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/client.Movie"
+                            }
                         }
                     },
                     "400": {
@@ -89,23 +92,6 @@ const docTemplate = `{
         }
     },
     "definitions": {
-        "client.LoadMoviesResponse": {
-            "type": "object",
-            "properties": {
-                "errors": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/client.MovieError"
-                    }
-                },
-                "movies": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/client.Movie"
-                    }
-                }
-            }
-        },
         "client.Movie": {
             "type": "object",
             "properties": {
@@ -119,17 +105,6 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "year": {
-                    "type": "integer"
-                }
-            }
-        },
-        "client.MovieError": {
-            "type": "object",
-            "properties": {
-                "error": {
-                    "type": "string"
-                },
-                "id": {
                     "type": "integer"
                 }
             }

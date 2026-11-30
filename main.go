@@ -73,7 +73,7 @@ func main () {
 // @Produce json
 // @Param from query int true "Начальный ID фильма"
 // @Param to query int true "Конечный ID фильма"
-// @Success 200 {object} client.LoadMoviesResponse
+// @Success 200 {array} client.Movie
 // @Failure 400 {string} string "Некорректные параметры"
 // @Failure 502 {string} string "Сервер недоступен"
 // @Router /load-movies [get]
@@ -106,7 +106,7 @@ func (h *MovieHandler) load_movies (w http.ResponseWriter, r *http.Request) {
 	response := client.FetchMoviesRange(r.Context(), h.baseURL, from, to)
 
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(response)
+	json.NewEncoder(w).Encode(response.Movies)
 
 	
 }

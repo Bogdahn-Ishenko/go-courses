@@ -1,158 +1,153 @@
 package main
 
 import (
-	"context"
 	"encoding/json"
-	"flag"
-	"fmt"
-	"io"
+	"errors"
+	"go-curses/task3/client"
+	"go-curses/task3/grpcserver"
+	moviepb "go-curses/task3/proto"
+	"log"
+	"net"
 	"net/http"
 	"os"
-	"os/signal"
-	"sync"
-	"syscall"
-	"time"
+	"strconv"
+
+	_ "go-curses/task3/docs"
+
+	httpSwagger "github.com/swaggo/http-swagger/v2"
+	"google.golang.org/grpc"
 )
 
-type Client struct {
-	baseURL    string
-	httpClient *http.Client
-}
+// @title Movies API
+// @version 1.0
+// @description API для получения фильмов.
+// @BasePath /
+// @host localhost:8080
+func main () {
+	
+	http_addr := os.Getenv("HTTP_ADDR")
+	movie_base_url := os.Getenv("MOVIE_BASE_URL")
+	grpc_addr := os.Getenv("GRPC_ADDR")
 
-type Film struct {
-	ID       int
-	Title    string
-	Year     int
-	Director string
-}
-
-type Result struct {
-	Film *Film
-	Err  error
-}
-
-func main() {
-	fmt.Println("id — title — year — director")
-	fromPtr := flag.Int("from", -1, "ID первого фильма в списке")
-	toPtr := flag.Int("to", -1, "ID последнего фильма в списке")
-	workersPtr := flag.Int("workers", 10, "Количество воркеров")
-	timeoutPtr := flag.Int("timeout", 5, "Таймаут в секундах")
-
-	flag.Parse()
-
-	var client Client
-
-	if *fromPtr < 0 || *toPtr < 0 {
-		err := fmt.Errorf("Не заполнены ID первого и последнего фильма")
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
+	if http_addr == "" {
+		http_addr = ":8080"
 	}
-	if *fromPtr > *toPtr {
-		err := fmt.Errorf("Некорректный диапазон")
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
+	if grpc_addr == "" {
+		grpc_addr = ":9090"
 	}
-	if *workersPtr <= 0 {
-		err := fmt.Errorf("Некорректное число воркеров")
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
-	}
-	if *timeoutPtr <= 0 {
-		err := fmt.Errorf("Некорректный таймаут")
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
+	
+	if movie_base_url == "" {
+		movie_base_url = "https://homeworksite.site"
 	}
 
-	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
-	defer stop()
+	h := &MovieHandler{baseURL: movie_base_url}
+	s := &grpcserver.Server{BaseURL: movie_base_url}
 
-	results := make(chan Result, *toPtr-*fromPtr+1)
-	jobs := make(chan int, *toPtr-*fromPtr+1)
-
-	baseURL := os.Getenv("MOVIE_BASE_URL")
-	if baseURL != "" {
-		client.baseURL = baseURL
-		
-	} else {
-		client.baseURL = "https://homeworksite.site"
+	lis, err := net.Listen("tcp", grpc_addr)
+	
+	if err != nil {
+		log.Fatal(err)
 	}
+	
+	grpcServer := grpc.NewServer()
+	moviepb.RegisterMovieServiceServer(grpcServer, s)
 
-	client.httpClient = &http.Client{
-		Timeout: time.Duration(*timeoutPtr) * time.Second,
-	}
+	go func () {
+		err := grpcServer.Serve(lis)
+		if err != nil {
+			log.Fatal(err)
+		}
 
-	var wg sync.WaitGroup
-
-	for w := 1; w <= *workersPtr; w++ {
-		wg.Add(1)
-		go worker(w, jobs, results, client, ctx, &wg)
-	}
-
-	for filmID := *fromPtr; filmID <= *toPtr; filmID++ {
-		jobs <- filmID
-	}
-	close(jobs)
-
-	go func() {
-		wg.Wait()
-		close(results)
 	}()
 
-	for res := range results {
-		if res.Err != nil {
-			fmt.Println(res.Err)
-			continue
-		}
-		fmt.Printf("%d — %s — %d — %s\n", res.Film.ID, res.Film.Title, res.Film.Year, res.Film.Director)
-	}
+	http.Handle("/swagger/", httpSwagger.Handler())
+	http.HandleFunc("/load-movies", h.load_movies)
+	http.HandleFunc("/last-movie", h.last_movie)
+	
+	
+	log.Fatal(http.ListenAndServe(http_addr, nil))
 }
 
-func worker(id int, jobs <-chan int, results chan<- Result, client Client, ctx context.Context, wg *sync.WaitGroup) {
-	defer wg.Done()
 
-	for j := range jobs {
-		if ctx.Err() != nil {
-			return
-		}
-		var result Result
-		film, err := client.listFilms(j, ctx)
-		if err != nil {
-			result.Err = fmt.Errorf("Ошибка при получении информации о фильме №%d\n%s", j, err)
-			results <- result
-			continue
-		}
-		result.Film = film
-		results <- result
+// @Summary Загрузить список фильмов
+// @Produce json
+// @Param from query int true "Начальный ID фильма"
+// @Param to query int true "Конечный ID фильма"
+// @Success 200 {object} client.LoadMoviesResponse
+// @Failure 400 {string} string "Некорректные параметры"
+// @Failure 502 {string} string "Сервер недоступен"
+// @Router /load-movies [get]
+func (h *MovieHandler) load_movies (w http.ResponseWriter, r *http.Request) {
+
+	if r.Method != http.MethodGet {
+		http.Error(w, "Недействительная запись", http.StatusMethodNotAllowed)
+		return 
+
 	}
-}
-
-func (c *Client) listFilms(filmID int, ctx context.Context) (*Film, error) {
-	url := fmt.Sprintf("%s/%d/info.0.json", c.baseURL, filmID)
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	
+	from, err := strconv.Atoi(r.URL.Query().Get("from"))
 	if err != nil {
-		return nil, fmt.Errorf("Ошибка при формировании контекста %s", err)
+		http.Error(w, "Недействительная запись", http.StatusBadRequest)
+		return 
 	}
-
-	resp, err := c.httpClient.Do(req)
+	
+	to, err := strconv.Atoi(r.URL.Query().Get("to"))
 	if err != nil {
-		return nil, fmt.Errorf("Ошибка при выполнении запроса: %s", err)
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		msg, err := io.ReadAll(resp.Body)
-
-		if err != nil {
-			return nil, fmt.Errorf("Ошибка при чтении тела ответа: %s\n %v", resp.Status, err)
-		}
-
-		return nil, fmt.Errorf("Ошибка при выполнении запроса: %s\n %v", resp.Status, string(msg))
+		http.Error(w, "Недействительная запись", http.StatusBadRequest)
+		return 
 	}
 
-	var film Film
+	if from <= 0 || from > to {
+		http.Error(w, "Недействительная запись", http.StatusBadRequest)
+		return;
+	} 
 
-	if err := json.NewDecoder(resp.Body).Decode(&film); err != nil {
-		return nil, fmt.Errorf("Ошибка при декодировании JSON: %v", err)
-	}
-	return &film, nil
+	
+	response := client.FetchMoviesRange(r.Context(), h.baseURL, from, to)
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(response)
+
+	
 }
+
+
+
+
+// @Summary Загрузить последний фильм
+// @Produce json
+// @Success 200 {object} client.Movie
+// @Failure 404 {string} string "Фильмы отсутствуют"
+// @Failure 502 {string} string "Сервер недоступен"
+// @Router /last-movie [get]
+func (h *MovieHandler) last_movie (w http.ResponseWriter, r *http.Request) {
+
+	if r.Method != http.MethodGet {
+		http.Error(w, "Недействительная запись", http.StatusMethodNotAllowed)
+		return;
+	}
+
+	lastMovie, err := client.FindLastMovie(r.Context(), h.baseURL)
+
+	if errors.Is(err, client.ErrorNotFound) {
+		http.Error(w, err.Error(), http.StatusNotFound)
+		return;
+	}
+
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadGateway)
+		return;
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(lastMovie)
+}
+
+
+type MovieHandler struct {
+	baseURL string
+}
+
+
+
+

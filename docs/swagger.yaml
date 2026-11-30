@@ -1,0 +1,86 @@
+basePath: /
+definitions:
+  client.LoadMoviesResponse:
+    properties:
+      errors:
+        items:
+          $ref: '#/definitions/client.MovieError'
+        type: array
+      movies:
+        items:
+          $ref: '#/definitions/client.Movie'
+        type: array
+    type: object
+  client.Movie:
+    properties:
+      director:
+        type: string
+      id:
+        type: integer
+      title:
+        type: string
+      year:
+        type: integer
+    type: object
+  client.MovieError:
+    properties:
+      error:
+        type: string
+      id:
+        type: integer
+    type: object
+host: localhost:8080
+info:
+  contact: {}
+  description: API для получения фильмов.
+  title: Movies API
+  version: "1.0"
+paths:
+  /last-movie:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/client.Movie'
+        "404":
+          description: Фильмы отсутствуют
+          schema:
+            type: string
+        "502":
+          description: Сервер недоступен
+          schema:
+            type: string
+      summary: Загрузить последний фильм
+  /load-movies:
+    get:
+      parameters:
+      - description: Начальный ID фильма
+        in: query
+        name: from
+        required: true
+        type: integer
+      - description: Конечный ID фильма
+        in: query
+        name: to
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/client.LoadMoviesResponse'
+        "400":
+          description: Некорректные параметры
+          schema:
+            type: string
+        "502":
+          description: Сервер недоступен
+          schema:
+            type: string
+      summary: Загрузить список фильмов
+swagger: "2.0"

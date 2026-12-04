@@ -1,4 +1,4 @@
-module go-curses/task3
+module go-curses/task4
 
 go 1.26.0
 

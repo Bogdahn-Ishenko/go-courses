@@ -3,8 +3,9 @@ package grpcserver
 import (
 	"context"
 	"errors"
-	"go-curses/task3/client"
-	moviepb "go-curses/task3/proto"
+	"go-curses/task4/client"
+	"go-curses/task4/domain"
+	moviepb "go-curses/task4/proto"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -15,12 +16,9 @@ type Server struct {
 	BaseURL string
 }
 
-	// LoadMovies(context.Context, *LoadMoviesRequest) (*LoadMoviesResponse, error)
-	// GetLastMovie(context.Context, *GetLastMovieRequest) (*Movie, error)
-
-func (s *Server) LoadMovies (ctx context.Context, r *moviepb.LoadMoviesRequest) (*moviepb.LoadMoviesResponse, error) {
+func (s *Server) LoadMovies(ctx context.Context, r *moviepb.LoadMoviesRequest) (*moviepb.LoadMoviesResponse, error) {
 	if r.From <= 0 || r.To < r.From {
-		return nil, status.Error(codes.InvalidArgument, "Невалидные аргументы")
+		return nil, status.Error(codes.InvalidArgument, domain.ErrorInvalidArgument.Error())
 	}
 
 	res := client.FetchMoviesRange(ctx, s.BaseURL, int(r.From), int(r.To))
@@ -39,10 +37,10 @@ func (s *Server) LoadMovies (ctx context.Context, r *moviepb.LoadMoviesRequest) 
 
 	return resp, nil
 }
-func (s *Server) GetLastMovie (ctx context.Context, r *moviepb.GetLastMovieRequest) (*moviepb.Movie, error) {
+func (s *Server) GetLastMovie(ctx context.Context, r *moviepb.GetLastMovieRequest) (*moviepb.Movie, error) {
 	res, err := client.FindLastMovie(ctx, s.BaseURL)
-	if errors.Is(err, client.ErrorNotFound) {
-		return nil, status.Error(codes.NotFound, "Фильмы отсутствуют")
+	if errors.Is(err, domain.ErrorMoviesNotFound) {
+		return nil, status.Error(codes.NotFound, domain.ErrorMoviesNotFound.Error())
 	}
 
 	if err != nil {
@@ -50,12 +48,11 @@ func (s *Server) GetLastMovie (ctx context.Context, r *moviepb.GetLastMovieReque
 	}
 
 	resp := &moviepb.Movie{
-		Id: int32(res.Id),
-		Title: res.Title,
-		Year: int32(res.Year),
+		Id:       int32(res.Id),
+		Title:    res.Title,
+		Year:     int32(res.Year),
 		Director: res.Director,
 	}
-
 
 	return resp, nil
 

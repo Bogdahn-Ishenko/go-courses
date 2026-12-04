@@ -5,58 +5,67 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"go-curses/task4/domain"
 	"math"
 	"net/http"
 	"time"
 )
 
-var ErrorNotFound = errors.New("Страница с фильмом не обнаружена")
+type Client struct {
+	baseURL    string
+	httpClient *http.Client
+}
 
+func New(baseURL string) *Client {
+	return &Client{
+		baseURL:    baseURL,
+		httpClient: &http.Client{Timeout: 5 * time.Second},
+	}
+}
 
-func FetchMovie (ctx context.Context, baseURL string, id int) (Movie, error) {
-	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
-	defer cancel()
-	url := fmt.Sprintf("%s/%d/info.0.json", baseURL, id)
+func (c *Client) FetchMovie(ctx context.Context, id int) (domain.Movie, error) {
+	url := fmt.Sprintf("%s/%d/info.0.json", c.baseURL, id)
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 
 	if err != nil {
-		return Movie{}, err;
+		return domain.Movie{}, err
 	}
-	
-	res, err := http.DefaultClient.Do(req)
-	
+
+	res, err := c.httpClient.Do(req)
+
 	if err != nil {
-		return Movie{}, err;
+		return domain.Movie{}, err
 	}
+
 	defer res.Body.Close()
 
 	if res.StatusCode == http.StatusNotFound {
-		return Movie{}, ErrorNotFound;
+		return domain.Movie{}, domain.ErrorMoviesNotFound
 	}
 
 	if res.StatusCode != http.StatusOK {
-		return Movie{}, fmt.Errorf("%s", res.Status);
+		return domain.Movie{}, fmt.Errorf("%s", res.Status)
 	}
 
-	var movie Movie
-
+	var movie domain.Movie
 	err = json.NewDecoder(res.Body).Decode(&movie)
 
 	if err != nil {
-		return Movie{}, err;
+		return domain.Movie{}, err
 	}
 
-	return movie, nil;
+	return movie, nil
 }
 
-func FetchMoviesRange (ctx context.Context, baseURL string, from int, to int) LoadMoviesResponse {
-	var response LoadMoviesResponse = LoadMoviesResponse{Movies: []Movie{}}
-	for j := from; j <= to; j++ {
+func (c *Client) FetchMoviesRange(ctx context.Context, from int, to int) domain.LoadMoviesResponse {
+	var response domain.LoadMoviesResponse = domain.LoadMoviesResponse{Movies: []domain.Movie{}}
 
-		movie, err := FetchMovie(ctx, baseURL, j)
+	for j := from; j <= to; j++ {
+		movie, err := c.FetchMovie(ctx, j)
+
 		if err != nil {
-			response.Errors = append(response.Errors, MovieError{ID: j, Error: err.Error()})
+			response.Errors = append(response.Errors, domain.MovieError{ID: j, Error: err.Error()})
 		} else {
 			response.Movies = append(response.Movies, movie)
 		}
@@ -65,31 +74,31 @@ func FetchMoviesRange (ctx context.Context, baseURL string, from int, to int) Lo
 	return response
 }
 
-func FindLastMovie (ctx context.Context, baseURL string ) (Movie, error) {
+func (c *Client) FindLastMovie(ctx context.Context) (domain.Movie, error) {
 	firstIndexMovie := 1
 
-	lastMovie, err  := FetchMovie(ctx, baseURL, firstIndexMovie)
+	lastMovie, err := c.FetchMovie(ctx, firstIndexMovie)
 
-	if errors.Is(err, ErrorNotFound) {
-		return Movie{}, err;
+	if errors.Is(err, domain.ErrorMoviesNotFound) {
+		return domain.Movie{}, err
 	}
-	
+
 	if err != nil {
-		return Movie{}, err;
+		return domain.Movie{}, err
 	}
 
 	low := firstIndexMovie
 	high := 2
 
 	for {
-		movie, err := FetchMovie(ctx, baseURL, high) 
+		movie, err := c.FetchMovie(ctx, high)
 
-		if errors.Is(err, ErrorNotFound) {
-			break;
+		if errors.Is(err, domain.ErrorMoviesNotFound) {
+			break
 		}
 
 		if err != nil {
-			return Movie{}, err;
+			return domain.Movie{}, err
 		}
 
 		lastMovie = movie
@@ -97,41 +106,23 @@ func FindLastMovie (ctx context.Context, baseURL string ) (Movie, error) {
 		high *= 2
 	}
 
-	for low + 1 < high {
-		mid := int(math.Ceil(float64(low + (high - low) / 2)))
-		movie, err := FetchMovie(ctx, baseURL, mid)
+	for low+1 < high {
+		mid := int(math.Ceil(float64(low + (high-low)/2)))
+		movie, err := c.FetchMovie(ctx, mid)
 
-		if errors.Is(err, ErrorNotFound){
+		if errors.Is(err, domain.ErrorMoviesNotFound) {
 			high = mid
-			continue;
+			continue
 		}
 
 		if err == nil {
 			lastMovie = movie
 			low = mid
 		} else {
-			return Movie{}, err;
+			return domain.Movie{}, err
 		}
 	}
 
 	return lastMovie, nil
 
-}
-
-
-type Movie struct {
-	Id int `json:"id"`
-	Title string `json:"title"`
-	Year int `json:"year"`
-	Director string `json:"director"`
-}
-
-type MovieError struct {
-	ID int `json: "id"`
-	Error string `json: "error"`
-}
-
-type LoadMoviesResponse struct {
-	Movies []Movie `json: "movies"`
-	Errors []MovieError `json: "errors"`
 }

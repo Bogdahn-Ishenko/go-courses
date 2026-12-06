@@ -7,12 +7,11 @@
 package moviepb
 
 import (
+	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
+	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
-
-	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
-	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 )
 
 const (
@@ -306,7 +305,7 @@ const file_proto_movie_proto_rawDesc = "" +
 	"\fMovieService\x12A\n" +
 	"\n" +
 	"LoadMovies\x12\x18.movie.LoadMoviesRequest\x1a\x19.movie.LoadMoviesResponse\x128\n" +
-	"\fGetLastMovie\x12\x1a.movie.GetLastMovieRequest\x1a\f.movie.MovieB\x1fZ\x1dgo-curses/task4/proto;moviepbb\x06proto3"
+	"\fGetLastMovie\x12\x1a.movie.GetLastMovieRequest\x1a\f.movie.MovieB\x19Z\x17go-curses/proto;moviepbb\x06proto3"
 
 var (
 	file_proto_movie_proto_rawDescOnce sync.Once

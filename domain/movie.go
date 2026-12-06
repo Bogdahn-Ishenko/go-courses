@@ -1,18 +1,18 @@
 package domain
 
 type Movie struct {
-	Id       int    `json:"id"`
-	Title    string `json:"title"`
-	Year     int    `json:"year"`
-	Director string `json:"director"`
+	Id       int
+	Title    string
+	Year     int
+	Director string
 }
 
 type MovieError struct {
-	ID    int    `json: "id"`
-	Error string `json: "error"`
+	ID    int
+	Error string
 }
 
 type LoadMoviesResponse struct {
-	Movies []Movie      `json: "movies"`
-	Errors []MovieError `json: "errors"`
+	Movies []Movie
+	Errors []MovieError
 }

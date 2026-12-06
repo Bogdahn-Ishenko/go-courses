@@ -1,27 +1,33 @@
-package handler
+package http
 
 import (
 	"context"
 	"encoding/json"
 	"errors"
-	"go-curses/task4/domain"
+	"go-curses/domain"
 	"net/http"
 	"strconv"
 
 	httpSwagger "github.com/swaggo/http-swagger/v2"
 )
 
-type MoveUsecase interface {
+type MovieUsecase interface {
 	LoadMovies(ctx context.Context, from int, to int) (domain.LoadMoviesResponse, error)
 	LastMovie(ctx context.Context) (domain.Movie, error)
 }
 
-type MovieHandler struct {
-	us MoveUsecase
+type movieResponse struct {
+	Id       int    `json:"id"`
+	Title    string `json:"title"`
+	Year     int    `json:"year"`
+	Director string `json:"director"`
 }
 
+type MovieHandler struct {
+	us MovieUsecase
+}
 
-func NewMovieHandler(us MoveUsecase) http.Handler {
+func NewMovieHandler(us MovieUsecase) http.Handler {
 
 	h := &MovieHandler{us: us}
 
@@ -38,7 +44,7 @@ func NewMovieHandler(us MoveUsecase) http.Handler {
 // @Produce json
 // @Param from query int true "Начальный ID фильма"
 // @Param to query int true "Конечный ID фильма"
-// @Success 200 {array} client.Movie
+// @Success 200 {array} movieResponse
 // @Failure 400 {string} string "Некорректные параметры"
 // @Failure 502 {string} string "Сервер недоступен"
 // @Router /load-movies [get]
@@ -77,16 +83,26 @@ func (h *MovieHandler) load_movies(w http.ResponseWriter, r *http.Request) {
 
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadGateway)
-		return 
+		return
+	}
+
+	out := make([]movieResponse, 0, len(response.Movies))
+	for _, m := range response.Movies {
+		out = append(out, movieResponse{
+			Id:       m.Id,
+			Title:    m.Title,
+			Year:     m.Year,
+			Director: m.Director,
+		})
 	}
 
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(response.Movies)
+	json.NewEncoder(w).Encode(out)
 }
 
 // @Summary Загрузить последний фильм
 // @Produce json
-// @Success 200 {object} client.Movie
+// @Success 200 {object} movieResponse
 // @Failure 404 {string} string "Фильмы отсутствуют"
 // @Failure 502 {string} string "Сервер недоступен"
 // @Router /last-movie [get]
@@ -109,7 +125,13 @@ func (h *MovieHandler) last_movie(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(response)
-}
+	out := movieResponse{
+		Id:       response.Id,
+		Title:    response.Title,
+		Year:     response.Year,
+		Director: response.Director,
+	}
 
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(out)
+}

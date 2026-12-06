@@ -1,16 +1,17 @@
 package main
 
 import (
-	"go-curses/task4/client"
-	"go-curses/task4/handler"
-	moviepb "go-curses/task4/proto"
-	"go-curses/task4/usecase"
+	"go-curses/adapter"
+	grpcHandler "go-curses/handler/grpc"
+	httpHandler "go-curses/handler/http"
+	moviepb "go-curses/proto"
+	"go-curses/usecase"
 	"log"
 	"net"
 	"net/http"
 	"os"
 
-	_ "go-curses/task4/docs"
+	_ "go-curses/docs"
 
 	"google.golang.org/grpc"
 )
@@ -32,19 +33,15 @@ func main() {
 	if grpc_addr == "" {
 		grpc_addr = ":9090"
 	}
-
 	if movie_base_url == "" {
 		movie_base_url = "https://homeworksite.site"
 	}
 
-	// h := &MovieHandler{baseURL: movie_base_url}
-	// s := &grpcserver.Server{BaseURL: movie_base_url}
-	// movie_base_url := os.Getenv("MOVIE_BASE_URL")
-
-	c := client.New(movie_base_url)
+	c := adapter.New(movie_base_url)
 	us := usecase.New(c)
 
-	handler.NewMovieHandler(us)
+	httpH := httpHandler.NewMovieHandler(us)
+	grpcH := grpcHandler.NewMovieHandler(us)
 
 	lis, err := net.Listen("tcp", grpc_addr)
 
@@ -53,7 +50,7 @@ func main() {
 	}
 
 	grpcServer := grpc.NewServer()
-	moviepb.RegisterMovieServiceServer(grpcServer, s)
+	moviepb.RegisterMovieServiceServer(grpcServer, grpcH)
 
 	go func() {
 		err := grpcServer.Serve(lis)
@@ -63,11 +60,5 @@ func main() {
 
 	}()
 
-	// http.Handle("/swagger/", httpSwagger.Handler())
-	// http.HandleFunc("/load-movies", h.load_movies)
-	// http.HandleFunc("/last-movie", h.last_movie)
-
-	httpHandler := handler.NewMovieHandler(movie_base_url)
-
-	log.Fatal(http.ListenAndServe(http_addr, httpHandler))
+	log.Fatal(http.ListenAndServe(http_addr, httpH))
 }

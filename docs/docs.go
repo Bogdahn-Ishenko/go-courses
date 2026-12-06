@@ -25,7 +25,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/client.Movie"
+                            "$ref": "#/definitions/http.movieResponse"
                         }
                     },
                     "404": {
@@ -71,7 +71,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/client.Movie"
+                                "$ref": "#/definitions/http.movieResponse"
                             }
                         }
                     },
@@ -92,7 +92,7 @@ const docTemplate = `{
         }
     },
     "definitions": {
-        "client.Movie": {
+        "http.movieResponse": {
             "type": "object",
             "properties": {
                 "director": {

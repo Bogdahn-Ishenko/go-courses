@@ -1,6 +1,6 @@
 basePath: /
 definitions:
-  client.Movie:
+  http.movieResponse:
     properties:
       director:
         type: string
@@ -26,7 +26,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/client.Movie'
+            $ref: '#/definitions/http.movieResponse'
         "404":
           description: Фильмы отсутствуют
           schema:
@@ -56,7 +56,7 @@ paths:
           description: OK
           schema:
             items:
-              $ref: '#/definitions/client.Movie'
+              $ref: '#/definitions/http.movieResponse'
             type: array
         "400":
           description: Некорректные параметры

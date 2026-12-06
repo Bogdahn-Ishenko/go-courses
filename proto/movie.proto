@@ -1,6 +1,6 @@
 syntax = "proto3";
 package movie;
-option go_package = "go-curses/task3/proto;moviepb";
+option go_package = "go-courses/proto;moviepb";
 
 message 
 Movie {

@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"go-curses/domain"
+	"go-courses/domain"
 	"net/http"
 	"strconv"
 

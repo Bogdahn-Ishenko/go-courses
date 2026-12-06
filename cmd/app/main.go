@@ -1,17 +1,17 @@
 package main
 
 import (
-	"go-curses/adapter"
-	grpcHandler "go-curses/handler/grpc"
-	httpHandler "go-curses/handler/http"
-	moviepb "go-curses/proto"
-	"go-curses/usecase"
+	"go-courses/adapter"
+	grpcHandler "go-courses/handler/grpc"
+	httpHandler "go-courses/handler/http"
+	moviepb "go-courses/proto"
+	"go-courses/usecase"
 	"log"
 	"net"
 	"net/http"
 	"os"
 
-	_ "go-curses/docs"
+	_ "go-courses/docs"
 
 	"google.golang.org/grpc"
 )

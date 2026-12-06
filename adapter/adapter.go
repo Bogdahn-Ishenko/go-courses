@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"go-curses/domain"
+	"go-courses/domain"
 	"net/http"
 	"time"
 )

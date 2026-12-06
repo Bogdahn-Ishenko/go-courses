@@ -3,8 +3,8 @@ package grpc
 import (
 	"context"
 	"errors"
-	"go-curses/domain"
-	moviepb "go-curses/proto"
+	"go-courses/domain"
+	moviepb "go-courses/proto"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"

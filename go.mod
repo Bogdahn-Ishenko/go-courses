@@ -1,4 +1,4 @@
-module go-curses
+module go-courses
 
 go 1.26.0
 

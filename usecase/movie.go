@@ -3,7 +3,7 @@ package usecase
 import (
 	"context"
 	"errors"
-	"go-curses/domain"
+	"go-courses/domain"
 	"math"
 )
 

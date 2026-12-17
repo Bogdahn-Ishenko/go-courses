@@ -61,3 +61,43 @@ func (r *MovieRepository) Save(ctx context.Context, m domain.Movie) error {
 	)
 	return err
 }
+
+func (r *MovieRepository) GetAll(ctx context.Context) ([]domain.Movie, error) {
+	rows, err := r.db.QueryContext(ctx, "SELECT id, title, year, director FROM movies")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var movies []domain.Movie
+	for rows.Next() {
+		var m domain.Movie
+		if err := rows.Scan(&m.Id, &m.Title, &m.Year, &m.Director); err != nil {
+			return nil, err
+		}
+		movies = append(movies, m)
+	}
+	return movies, rows.Err()
+}
+
+func (r *MovieRepository) GetByIDs(ctx context.Context, ids []int) ([]domain.Movie, error) {
+	if len(ids) == 0 {
+		return []domain.Movie{}, nil
+	}
+
+	rows, err := r.db.QueryContext(ctx, "SELECT id, title, year, director FROM movies WHERE id = ANY($1)", ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	movies := make([]domain.Movie, 0, len(ids))
+	for rows.Next() {
+		var m domain.Movie
+		if err := rows.Scan(&m.Id, &m.Title, &m.Year, &m.Director); err != nil {
+			return nil, err
+		}
+		movies = append(movies, m)
+	}
+	return movies, rows.Err()
+}

@@ -11,4 +11,8 @@ var (
 	ErrorInvalidQueryToParam   = errors.New("Параметр запроса 'to' должен быть числом")
 	ErrorInvalidQueryFromParam = errors.New("Параметр запроса 'from' должен быть числом")
 	ErrorInvalidRange          = errors.New("Указан некорректный диапазон значений 'from' и 'to'")
+	ErrorInitializationBD      = errors.New("Ошибка инициализации базы данных")
+	ErrorRedisConnection       = errors.New("Ошибка подключения к redis")
+	ErrorBuildRedisIndex       = errors.New("Ошибка построения поискового индекса Redis")
+	ErrSynchronization         = errors.New("Ошибка синхронизации")
 )

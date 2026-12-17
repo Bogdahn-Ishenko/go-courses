@@ -67,4 +67,30 @@ paths:
           schema:
             type: string
       summary: Загрузить список фильмов
+  /search:
+    get:
+      parameters:
+      - description: Поисковый запрос
+        in: query
+        name: q
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/http.movieResponse'
+            type: array
+        "400":
+          description: Пустой поисковый запрос
+          schema:
+            type: string
+        "500":
+          description: Внутренняя ошибка сервера
+          schema:
+            type: string
+      summary: Поиск фильмов
 swagger: "2.0"

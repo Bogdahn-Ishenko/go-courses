@@ -7,6 +7,7 @@ import (
 	"go-courses/domain"
 	"net/http"
 	"strconv"
+	"strings"
 
 	httpSwagger "github.com/swaggo/http-swagger/v2"
 )
@@ -14,6 +15,7 @@ import (
 type MovieUsecase interface {
 	LoadMovies(ctx context.Context, from int, to int) (domain.LoadMoviesResponse, error)
 	LastMovie(ctx context.Context) (domain.Movie, error)
+	SearchMovies(ctx context.Context, query string) ([]domain.Movie, error)
 }
 
 type movieResponse struct {
@@ -35,6 +37,7 @@ func NewMovieHandler(us MovieUsecase) http.Handler {
 
 	mux.HandleFunc("GET /load-movies", h.load_movies)
 	mux.HandleFunc("GET /last-movie", h.last_movie)
+	mux.HandleFunc("GET /search", h.search_movies)
 	mux.Handle("/swagger/", httpSwagger.Handler())
 
 	return mux
@@ -130,6 +133,45 @@ func (h *MovieHandler) last_movie(w http.ResponseWriter, r *http.Request) {
 		Title:    response.Title,
 		Year:     response.Year,
 		Director: response.Director,
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(out)
+}
+
+// @Summary Поиск фильмов
+// @Produce json
+// @Param q query string true "Поисковый запрос"
+// @Success 200 {array} movieResponse
+// @Failure 400 {string} string "Пустой поисковый запрос"
+// @Failure 500 {string} string "Внутренняя ошибка сервера"
+// @Router /search [get]
+func (h *MovieHandler) search_movies(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, domain.ErrorMethodNotAllowed.Error(), http.StatusMethodNotAllowed)
+		return
+	}
+
+	q := strings.TrimSpace(r.URL.Query().Get("q"))
+	if q == "" {
+		http.Error(w, "query parameter 'q' must not be empty", http.StatusBadRequest)
+		return
+	}
+
+	movies, err := h.us.SearchMovies(r.Context(), q)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	out := make([]movieResponse, 0, len(movies))
+	for _, m := range movies {
+		out = append(out, movieResponse{
+			Id:       m.Id,
+			Title:    m.Title,
+			Year:     m.Year,
+			Director: m.Director,
+		})
 	}
 
 	w.Header().Set("Content-Type", "application/json")

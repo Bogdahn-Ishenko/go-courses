@@ -4,18 +4,59 @@
 
 ## Запуск
 
-Старт PostgreSQL и Redis
-```bash
-docker compose up -d
-```
-
 Старт приложения из корня
 ```bash
 go run ./cmd/app
 ```
 
+
 > Swagger UI после запуска доступен по адресу: `http://localhost:8080/swagger/index.html`
 
+
+> HTTP API: `http://localhost:8080`
+
+> gRPC: `localhost:9090`
+
+
+### Kubernetes
+
+
+Сборка k8s
+```bash
+docker build -t catalog-service:latest .
+kubectl apply -f k8s/
+```
+
+
+Проброс порта и проверка запроса при двух готовых репликах (`kubectl get pods`):
+```bash
+kubectl port-forward svc/catalog-service 8080:8080
+curl http://localhost:8080/last-movie
+# {"id":44974,"title":"Турбо","year":2013,"director":"David Soren"}
+```
+
+
+Изменение числа реплик:
+```bash
+kubectl scale deployment catalog-service --replicas=3
+```
+
+### Docker Compose
+
+Запуск контейнера приложения:
+```bash
+docker compose up --build
+```
+
+Запуск с переопределением `MOVIE_BASE_URL`:
+```bash
+MOVIE_BASE_URL=https://homeworksite.site docker compose up --build
+```
+
+Остановка:
+```bash
+docker compose down
+```
 
 ## Применение миграций
 

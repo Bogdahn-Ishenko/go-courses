@@ -13,9 +13,20 @@ go run ./cmd/app
 > Swagger UI после запуска доступен по адресу: `http://localhost:8080/swagger/index.html`
 
 
-> HTTP API: `http://localhost:8080`
+### HTTP
 
-> gRPC: `localhost:9090`
+Главная страница: `http://localhost:8080`
+
+Страница с результатом запроса `http://localhost:8080/results?q=<запрос>`
+
+
+> Шаблоны страниц описаны в директории `handler/http/templates/`
+
+### gRPC
+
+gRPC: `localhost:9090`
+
+
 
 
 ### Kubernetes
@@ -71,8 +82,14 @@ docker compose down
 | `title` | `TEXT` | `NOT NULL` | Название фильма (индексируется в Redis) |
 | `year` | `INT` | `NOT NULL` | Год выхода фильма |
 | `director` | `TEXT` | `NOT NULL` | Режиссёр фильма (индексируется в Redis) |
+| `genre` | `TEXT` | `NULL` | Жанр фильма |
+| `duration_minutes` | `INT` | `NULL` | Длительность фильма в минутах |
+| `wikidata_id` | `TEXT` | `NULL` | Идентификатор фильма в Wikidata (например, `Q29658`) |
+| `poster_image_url` | `TEXT` | `NULL` | Прямая ссылка на изображение постера |
+| `ratings` | `DOUBLE PRECISION` | `NULL` | Учебный рейтинг фильма (от `6.0` до `9.5`) |
 
-> Схема базы данных описана в файле `cmd/app/migrations/001_create_movies_table.sql` 
+
+> Схема базы данных описана в директории `cmd/app/migrations/`
 
 ## Переменные окружения
 
@@ -101,6 +118,20 @@ docker compose down
 Для запросов из нескольких слов выбрана логика **AND** (пересечение множеств в Redis командой `SINTER`). 
 >Фильм попадает в результат только если в его названии или имени режиссёра встречаются все слова из поискового запроса.
 
+## Тестирование
+
+Запуск всех юнит и интеграционных тестов
+```bash
+go test ./...
+```
+>Используется Testcontainers с модулями PostgreSQL и Redis
+
+Замер покрытия приложения тестами
+ ```bash
+go test -coverpkg=./... -coverprofile=coverage.out ./...
+go tool cover -func=coverage.out
+```
+
 ## Примеры запросов
 
 Поиск по одному слову:
@@ -127,3 +158,4 @@ curl "http://localhost:8080/search?q=Andrei%20Tarkovsky"
 ```
 
 > Если совпадений нет, возвращается `200 OK` с пустым массивом `[]`. При пустом, отсутствующем или состоящем только из пробелов параметре `q` возвращается `400 Bad Request`.
+

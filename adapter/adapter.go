@@ -10,10 +10,15 @@ import (
 )
 
 type responseMovie struct {
-	Id       int    `json:"id"`
-	Title    string `json:"title"`
-	Year     int    `json:"year"`
-	Director string `json:"director"`
+	Id              int      `json:"id"`
+	Title           string   `json:"title"`
+	Year            int      `json:"year"`
+	Director        string   `json:"director"`
+	Genre           *string  `json:"genre"`
+	DurationMinutes *int     `json:"duration_minutes"`
+	WikidataID      *string  `json:"wikidata_id"`
+	PosterImageURL  *string  `json:"poster_image_url"`
+	Ratings         *float64 `json:"ratings"`
 }
 
 type Client struct {
@@ -32,17 +37,14 @@ func (c *Client) FetchMovie(ctx context.Context, id int) (domain.Movie, error) {
 	url := fmt.Sprintf("%s/%d/info.0.json", c.baseURL, id)
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
-
 	if err != nil {
 		return domain.Movie{}, err
 	}
 
 	res, err := c.httpClient.Do(req)
-
 	if err != nil {
 		return domain.Movie{}, err
 	}
-
 	defer res.Body.Close()
 
 	if res.StatusCode == http.StatusNotFound {
@@ -54,16 +56,19 @@ func (c *Client) FetchMovie(ctx context.Context, id int) (domain.Movie, error) {
 	}
 
 	var dto responseMovie
-	err = json.NewDecoder(res.Body).Decode(&dto)
-
-	if err != nil {
+	if err := json.NewDecoder(res.Body).Decode(&dto); err != nil {
 		return domain.Movie{}, err
 	}
 
 	return domain.Movie{
-		Id:       dto.Id,
-		Title:    dto.Title,
-		Year:     dto.Year,
-		Director: dto.Director,
+		Id:              dto.Id,
+		Title:           dto.Title,
+		Year:            dto.Year,
+		Director:        dto.Director,
+		Genre:           dto.Genre,
+		DurationMinutes: dto.DurationMinutes,
+		WikidataID:      dto.WikidataID,
+		PosterImageURL:  dto.PosterImageURL,
+		Ratings:         dto.Ratings,
 	}, nil
 }

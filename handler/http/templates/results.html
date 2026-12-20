@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Результаты поиска: {{.Query}}</title>
+    <style>
+        body { font-family: system-ui, sans-serif; max-width: 820px; margin: 48px auto; padding: 0 16px; color: #1f2937; }
+        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+        .search-form { display: flex; gap: 8px; margin-bottom: 24px; }
+        input[type="text"] { flex: 1; padding: 8px 12px; font-size: 15px; border: 1px solid #d1d5db; border-radius: 6px; }
+        button { padding: 8px 16px; font-size: 15px; background: #2563eb; color: #fff; border: none; border-radius: 6px; cursor: pointer; }
+        .card { display: flex; gap: 16px; border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+        .card img { width: 100px; height: 150px; object-fit: cover; border-radius: 4px; background: #f3f4f6; }
+        .meta { color: #4b5563; font-size: 14px; margin: 6px 0; }
+        .empty { padding: 24px; background: #f9fafb; border-radius: 8px; color: #4b5563; }
+    </style>
+</head>
+<body>
+    <div class="top-bar">
+        <h1>Результаты поиска</h1>
+        <a href="/">На главную</a>
+    </div>
+
+    <form class="search-form" method="GET" action="/results">
+        <input type="text" name="q" value="{{.Query}}" placeholder="Название или режиссёр">
+        <button type="submit">Найти</button>
+    </form>
+
+    {{if .Movies}}
+        <p>По запросу «<strong>{{.Query}}</strong>» найдено фильмов: {{len .Movies}}</p>
+        {{range .Movies}}
+            <div class="card">
+                {{if .PosterImageURL}}
+                    <img src="{{.PosterImageURL}}" alt="Постер {{.Title}}">
+                {{end}}
+                <div>
+                    <h2>{{.Title}} ({{.Year}})</h2>
+                    <div class="meta">Режиссёр: <strong>{{.Director}}</strong></div>
+                    {{if .Genre}}<div class="meta">Жанр: {{.Genre}}</div>{{end}}
+                    {{if .DurationMinutes}}<div class="meta">Длительность: {{.DurationMinutes}} мин.</div>{{end}}
+                    {{if .Ratings}}<div class="meta">Рейтинг: {{.Ratings}}</div>{{end}}
+                    {{if .WikidataID}}<div class="meta">Wikidata: {{.WikidataID}}</div>{{end}}
+                </div>
+            </div>
+        {{end}}
+    {{else}}
+        <div class="empty">
+            {{if .Query}}
+                По запросу «<strong>{{.Query}}</strong>» фильмы не найдены. Попробуйте изменить запрос.
+            {{else}}
+                Введите поисковый запрос, чтобы найти фильмы.
+            {{end}}
+        </div>
+    {{end}}
+</body>
+</html>

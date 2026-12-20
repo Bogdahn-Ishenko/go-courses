@@ -13,7 +13,6 @@ type MovieFetcher interface {
 }
 
 type MovieSaver interface {
-	GetExistingIDs(ctx context.Context) (map[int]bool, error)
 	Save(ctx context.Context, m domain.Movie) error
 }
 
@@ -38,16 +37,20 @@ func (s *Syncer) Sync(ctx context.Context) error {
 		return fmt.Errorf("find last movie id: %w", err)
 	}
 
-	existingIDs, err := s.repo.GetExistingIDs(ctx)
-	if err != nil {
-		return fmt.Errorf("get existing ids: %w", err)
+	startID := 1
+	if p, ok := s.repo.(interface {
+		GetAll(context.Context) ([]domain.Movie, error)
+	}); ok {
+		if all, err := p.GetAll(ctx); err == nil {
+			for _, m := range all {
+				if (m.Genre != nil || m.Ratings != nil) && m.Id >= startID {
+					startID = m.Id + 1
+				}
+			}
+		}
 	}
 
-	for id := 1; id <= lastID; id++ {
-		if existingIDs[id] {
-			continue
-		}
-
+	for id := startID; id <= lastID; id++ {
 		movie, err := s.fetcher.FetchMovie(ctx, id)
 		if err != nil {
 			if errors.Is(err, domain.ErrorMoviesNotFound) {

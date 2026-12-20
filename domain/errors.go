@@ -14,5 +14,6 @@ var (
 	ErrorInitializationBD      = errors.New("Ошибка инициализации базы данных")
 	ErrorRedisConnection       = errors.New("Ошибка подключения к redis")
 	ErrorBuildRedisIndex       = errors.New("Ошибка построения поискового индекса Redis")
-	ErrSynchronization         = errors.New("Ошибка синхронизации")
+	ErrorSynchronization       = errors.New("Ошибка синхронизации")
+	ErrorEmptySearchQuery      = errors.New("Параметр запроса 'q' не должен быть пустым")
 )

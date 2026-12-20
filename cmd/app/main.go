@@ -71,13 +71,13 @@ func main() {
 	repo := repository.NewMovieRepository(db)
 	c := adapter.New(movie_base_url)
 
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
 	defer cancel()
 
 	log.Println("Запуск синхронизации базы данных...")
 	sync := syncer.NewSyncer(c, repo)
 	if err := sync.Sync(ctx); err != nil {
-		log.Fatalf("%s: %v", domain.ErrSynchronization, err)
+		log.Fatalf("%s: %v", domain.ErrorSynchronization, err)
 	}
 	log.Println("Синхронизация завершена успешно!")
 

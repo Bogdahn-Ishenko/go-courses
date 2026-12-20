@@ -1,12 +1,22 @@
 basePath: /
 definitions:
-  client.Movie:
+  http.movieResponse:
     properties:
       director:
         type: string
+      duration_minutes:
+        type: integer
+      genre:
+        type: string
       id:
         type: integer
+      poster_image_url:
+        type: string
+      ratings:
+        type: number
       title:
+        type: string
+      wikidata_id:
         type: string
       year:
         type: integer
@@ -26,7 +36,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/client.Movie'
+            $ref: '#/definitions/http.movieResponse'
         "404":
           description: Фильмы отсутствуют
           schema:
@@ -56,7 +66,7 @@ paths:
           description: OK
           schema:
             items:
-              $ref: '#/definitions/client.Movie'
+              $ref: '#/definitions/http.movieResponse'
             type: array
         "400":
           description: Некорректные параметры
@@ -67,4 +77,30 @@ paths:
           schema:
             type: string
       summary: Загрузить список фильмов
+  /search:
+    get:
+      parameters:
+      - description: Поисковый запрос
+        in: query
+        name: q
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/http.movieResponse'
+            type: array
+        "400":
+          description: Пустой поисковый запрос
+          schema:
+            type: string
+        "500":
+          description: Внутренняя ошибка сервера
+          schema:
+            type: string
+      summary: Поиск фильмов
 swagger: "2.0"
